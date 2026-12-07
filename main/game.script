@@ -67,9 +67,9 @@ function update(self, dt)
     if self.finished then return end
     -- PLACEHOLDER: the round ends on time -- every game needs a clear end
     self.time_left = math.max(0, self.time_left - dt)
-    label.set_text("#label", ("%d taps   %d s"):format(self.taps, math.ceil(self.time_left)))
+    go.set("#label", "text", ("%d taps   %d s"):format(self.taps, math.ceil(self.time_left)))
     if self.time_left == 0 then
-        label.set_text("#label", ("Time's up!\n%d taps"):format(self.taps))
+        go.set("#label", "text", ("Time's up!\n%d taps"):format(self.taps))
         if self.motion_quality == "full" and not self.reduced_motion then
             go.cancel_animations("game", "position")
             go.set_position(self.base_position, "game")
