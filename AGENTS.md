@@ -6,7 +6,7 @@ This repository is a **Defold** game project built from the **Minit Games** temp
 
 - **Root config**: `game.project`
 - **Game logic**: `main/` - `game.script` (all gameplay code) and `main.collection` (the scene)
-- **Platform glue**: `minit_platform/` - audio, layout/input mapping, render script. **Do not edit** unless the task is explicitly about it: it is what makes the game work inside the Minit app.
+- **Platform glue**: `minit_platform/` - audio, layout/tap mapping, input binding. Most game changes belong in `main/`; edit `minit_platform/` only for a concrete reason, and keep the Minit integration working.
 - **Assets**: `assets/` (fonts, images)
 - **Store metadata**: `meta.json` - description, controls, logic, config keys
 - **Dependencies (read-only context)**: `.deps/`
@@ -15,10 +15,12 @@ This repository is a **Defold** game project built from the **Minit Games** temp
 
 Key Defold settings from `game.project`:
 
+- **Game name**: `title` - no spaces, PascalCase by default (for example `MyMinit`); a title with spaces risks build errors when packaging for Minit
 - **Bootstrap collection**: `/main/main.collection`
-- **Render**: `/minit_platform/minit.render`
+- **Render**: `/builtins/render/default.render` - Defold's built-in render script; replace it with your own `.render` when the game needs it
 - **Display**: `960x1480` - input coordinates are mapped against this size
-- **Dependency**: `minit-defold` v1.17.0 (the Minit SDK, fetched by the editor into the Dependencies folder)
+- **Dependency**: `minit-defold` v1.24.0 (the Minit SDK, fetched by the editor into the Dependencies folder)
+- **Camera**: `main/main.collection` has an orthographic camera with Auto Fit that adapts to the app's game slot
 
 **Resource paths in `game.project`**: values like `main_collection`, `render`, `game_binding` use Defold resource identifiers. A trailing `c` suffix denotes compiled resources and is expected - do not treat it as a typo.
 
@@ -29,8 +31,10 @@ Everything gameplay-related lives in `main/game.script`.
 - `init()` must end with `minit.loading_done()` - the game counts as ready only after that call.
 - Call `minit.report_result(score, opts)` **exactly once**, when the game clearly ends. Use `flavor_text` for the result screen and `delay` (ms) to let the ending be seen. Pass `user_data` if you need to persist data between runs; read it with `minit.get_user_data()`.
 - Call `audio.set_active(true)` on the first user input - the browser only unlocks audio after a tap.
-- Call `layout.refresh()` in `update()` and rebuild positions from `layout.width` / `layout.height`. There is **no design resolution**: content is laid out in backbuffer pixels.
-- Convert touch input to layout coordinates with `layout.to_world(action.x, action.y)`.
+- The camera in `main/main.collection` fits the 960x1480 display into the app's slot and shows more world on the longer side. Do not rebuild a design-resolution layout by hand; let the camera do it.
+- Convert touch input to world coordinates with `layout.to_world(action.x, action.y, "/camera#camera")`. For a perspective (3D) camera, pass the distance to the target plane as the fourth argument.
+- Query `layout.visible_rect("/camera#camera")` every frame in `update()` when something must fill the slot. It is one frame late after a resize.
+- Anchor GUI nodes to the screen edges they belong to, and place physics bodies once against 960x1480.
 - Config values are declared in `meta.json` under `config`, then read with `minit.get_config_value("key", "")`.
 
 Useful modules: `minit.minit`, `minit_platform.layout`, `minit_platform.audio`. Do not duplicate their logic in game code.
@@ -123,8 +127,11 @@ All commands run from the project root (the folder with `game.project`).
 - Build via the running editor succeeds (`defold-project-build` skill).
 - `main/game.script` ends the round with exactly one `minit.report_result()` call.
 - `meta.json` stays valid JSON and its `config` keys match the code.
+- `title` in `game.project` has no spaces (PascalCase, e.g. `MyMinit`).
+- Any change to `minit_platform/` is intentional and keeps audio, tap mapping and layout working in the Minit app.
 
 ## Important repo-specific caveats
 
-- **`minit_platform/` is SDK platform code**: change the game in `main/` instead.
+- **`minit_platform/` is editable, with care**: gameplay belongs in `main/`, but changing `minit_platform/` is allowed when the game needs it. Keep the Minit integration intact; do not break audio, tap mapping or the adaptive layout.
+- **Game name**: `title` in `game.project` must not contain spaces, or packaging for Minit risks build errors. Use PascalCase by default.
 - **Git commit messages**: use the following format: `Short description` in English language ONLY.
